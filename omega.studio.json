@@ -1,0 +1,10 @@
+{
+  "entries": [
+    {
+      "id": "analystAgent",
+      "kind": "agent",
+      "module": "./analyst-agent.js",
+      "export": "analystAgent"
+    }
+  ]
+}
