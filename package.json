@@ -1,0 +1,12 @@
+{
+  "name": "fei-agent",
+  "version": "1.0.0",
+  "description": "Agent reading GitHub issues labelled agent-ready from MedJerry/fei_hCK_TEST and writing problem statements using gemini-3.5-flash-lite",
+  "main": "index.js",
+  "dependencies": {
+    "@future-agi/omega-core": "^1.5.0",
+    "@future-agi/omega-sdk": "^1.5.0",
+    "@future-agi/omega-memory": "^1.5.0",
+    "dotenv": "^16.4.5"
+  }
+}
