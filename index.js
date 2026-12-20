@@ -28,10 +28,10 @@ async function runAgent() {
   }
 
   const issues = await issuesResponse.json();
-  console.log(`Found ${issues.length} issue(s). Processing with Gemini (gemini-3.5-flash-lite)...`);
+  console.log(`Found ${Number(issues.length)} issue(s). Processing with Gemini (gemini-3.5-flash-lite)...`);
 
   for (const issue of issues) {
-    console.log(`\nProcessing Issue #${issue.number}: ${issue.title}`);
+    console.log(`\nProcessing Issue #${issue.number}: ${String(issue.title).replace(/[\r\n]+/g, ' ')}`);
 
     const prompt = `Please write a clear, concise problem statement based on the following GitHub issue:\n\nTitle: ${issue.title}\n\nBody:\n${issue.body || '(No body provided)'}`;
 
