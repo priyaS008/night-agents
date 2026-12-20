@@ -13,7 +13,7 @@ try { process.loadEnvFile(); } catch { /* .env is optional; main.js loads it too
  */
 
 const SKIP = /(^|\/)(node_modules|\.git|dist|build|coverage)\/|\.(png|jpe?g|gif|webp|ico|svg|woff2?|ttf|mp4|zip|lock|map)$|package-lock\.json$/i;
-const PROTECTED = /(^|\/)(\.env(\..*)?|\.git|\.github|node_modules|secrets|credentials)(\/|$)|\.(pem|key|p12|pfx|secret|log)$/i;
+const PROTECTED = /(?:(?:^|\/)(?:\.env(?:\..*)?|\.git|\.github|node_modules|secrets|credentials)(?:\/|$))|(?:\.(?:pem|key|p12|pfx|secret|log)$)/i;
 const MAX_FILES_LISTED = 400;
 const MAX_FILES_PICKED = 3;
 const MAX_CHARS_PER_FILE = 12_000;
