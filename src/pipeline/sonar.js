@@ -3,6 +3,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { run as defaultRun, redact, tail } from './exec.js';
 
+function stripTrailingSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end -= 1;
+  return value.slice(0, end);
+}
+
 const defaultWait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function parseReportTask(text) {
@@ -41,10 +47,10 @@ export async function runSonarGate({
 }) {
   const sonar = config.sonar ?? {};
   if (!sonar.enabled) return { status: 'not_run', detail: 'SonarQube is not enabled.' };
-
+  const host = stripTrailingSlashes(String(sonar.host));
   const secrets = [sonar.token];
   const unavailable = (detail) => ({ status: 'unavailable', detail: redact(detail, secrets) });
-  const host = String(sonar.host).replace(/\/+$/, '');
+
   const timeoutMs = sonar.timeoutMs ?? 600_000;
   const deadline = Date.now() + timeoutMs;
 
