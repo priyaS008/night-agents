@@ -35,7 +35,7 @@ function createReportFilename(runId) {
   const slug = runId
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .split('-')     .filter(Boolean)     .join('-')
     .slice(0, 40) || 'run';
 
   const hash = createHash('sha256')
