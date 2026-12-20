@@ -1,0 +1,12 @@
+{
+  "repoPath": ".",
+  "label": "agent-ready",
+  "issueLimit": 5,
+  "maxAttempts": 3,
+  "github": { "repository": "OWNER/REPO", "baseBranch": "main" },
+  "pr": { "enabled": true, "branchPrefix": "night-agents/", "gitAuth": "token", "markReady": false },
+  "verify": { "testCommand": null, "maxChangedFiles": 10 },
+  "sonar": { "enabled": false, "projectKey": "your-project-key", "scannerCommand": "sonar-scanner" },
+  "fixer": { "module": "./src/fixer/index.js", "export": "runFixer" },
+  "analyzer": { "module": "", "export": "analyzeIssue" }
+}

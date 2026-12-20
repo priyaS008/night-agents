@@ -1,0 +1,38 @@
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Dependencies
+node_modules/
+
+# Tirion and Omega local state
+.omega/
+.tirion/
+.agents/
+.night-agents/
+
+# Runtime data
+fixer-worktrees/
+reports/
+coverage/
+.nyc_output/
+*.log
+
+# Local configuration
+night-agents.config.json
+
+# Local backups, archives and temporary files
+*.bak
+*.backup
+*.backup.js
+*.zip
+*.swp
+*.swo
+fixer-context*.txt
+
+omega.studio.json
