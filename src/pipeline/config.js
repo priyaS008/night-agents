@@ -86,7 +86,11 @@ export function validateConfig(config, { needGitHub = true } = {}) {
 export function loadConfig({ file, env = process.env, overrides = {}, cwd = process.cwd() } = {}) {
   let fromFile = {};
   if (file) {
-    const full = path.resolve(cwd, file);
+       const full = path.resolve(cwd, file);
+    const relative = path.relative(path.resolve(cwd), full);
+    if (relative.startsWith('..') || path.isAbsolute(relative)) {
+      throw new Error(`Config file must be inside ${cwd}`);
+    }
     let text;
     try {
       text = fs.readFileSync(full, 'utf8');
