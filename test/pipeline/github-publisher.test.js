@@ -25,7 +25,16 @@ test('errors carry status and message; temporary 503 is retried; network errors 
   let n = 0;
   const gh = createGitHubClient({
     token: 't', repository: 'o/r', wait: async () => {},
-    fetchImpl: async () => { n += 1; if (n === 1) throw new Error('ECONNRESET'); if (n === 2) return res({}, 503); return res({ full_name: 'o/r' }); }
+    fetchImpl: async () => {
+      n += 1;
+      if (n === 1) {
+        throw new Error('ECONNRESET');
+      }
+      if (n === 2) {
+        return res({}, 503);
+      }
+      return res({ full_name: 'o/r' });
+    }
   });
   assert.equal((await gh.getRepository()).full_name, 'o/r');
   assert.equal(n, 3);
