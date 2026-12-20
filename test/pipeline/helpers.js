@@ -8,10 +8,12 @@ const IDENTITY = {
   GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 't@example.com'
 };
 
+const GIT_BIN = process.env.GIT_BINARY || 'git';
+
 export function git(cwd, ...args) {
   const env = { ...process.env, ...IDENTITY };
   delete env.GIT_DIR;
-  return execFileSync('git', args, { cwd, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  return execFileSync(GIT_BIN, args, { cwd, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 
 /** A throwaway repo: a bare "origin" plus a clone with one commit on main. */
