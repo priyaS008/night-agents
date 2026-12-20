@@ -14,12 +14,13 @@ try { process.loadEnvFile(); } catch { /* .env is optional; main.js loads it too
 
 const SKIP = /(^|\/)(node_modules|\.git|dist|build|coverage)\/|\.(png|jpe?g|gif|webp|ico|svg|woff2?|ttf|mp4|zip|lock|map)$|package-lock\.json$/i;
 const PROTECTED = /(?:(?:^|\/)(?:\.env(?:\..*)?|\.git|\.github|node_modules|secrets|credentials)(?:\/|$))|(?:\.(?:pem|key|p12|pfx|secret|log)$)/i;
+const GIT_BIN = process.env.GIT_BINARY || 'git';
 const MAX_FILES_LISTED = 400;
 const MAX_FILES_PICKED = 3;
 const MAX_CHARS_PER_FILE = 12_000;
 
 export function listRepoFiles(repo) {
-  const out = execFileSync('git', ['ls-files'], { cwd: repo, encoding: 'utf8', windowsHide: true });
+  const out = execFileSync(GIT_BIN, ['ls-files'], { cwd: repo, encoding: 'utf8', windowsHide: true });
   return out.split('\n').map((s) => s.trim()).filter((f) => f && !SKIP.test(f)).slice(0, MAX_FILES_LISTED);
 }
 
@@ -95,12 +96,7 @@ export function createAnalyzer({
 
       const ask = (prefer) => analysisRouter.completeJson({ system: ANALYST_SYSTEM, prompt: analysisPrompt, prefer, validate: validateAnalysis })
         .then((r) => { note(r); return { ok: true, ...r }; })
-               .catch((err) => {
-          for (const a of err.attempts ?? []) {
-            failovers.push(`${a.provider}:${a.outcome}`);
-          }
-          return { ok: false, error: err };
-        });
+        .catch((err) => { for (const a of err.attempts ?? []) failovers.push(`${a.provider}:${a.outcome}`); return { ok: false, error: err }; });
       const [a, b] = await Promise.all([ask(['gemini', 'gemini-2']), ask(['groq', 'openrouter', 'cerebras', 'custom'])]);
       if (!a.ok && !b.ok) return stop(`Analysis failed on every provider: ${oneLine(a.error?.message, 220)}`);
 
