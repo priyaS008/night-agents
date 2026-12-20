@@ -185,11 +185,7 @@ export async function writeMarkdownReport(snapshot, options = {}) {
     };
   } finally {
     await handle?.close();
-
-    try {
-      await unlink(temporaryPath);
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-    }
+    await unlink(temporaryPath).catch(() => {});
+    
   }
 }
