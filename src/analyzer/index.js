@@ -95,7 +95,12 @@ export function createAnalyzer({
 
       const ask = (prefer) => analysisRouter.completeJson({ system: ANALYST_SYSTEM, prompt: analysisPrompt, prefer, validate: validateAnalysis })
         .then((r) => { note(r); return { ok: true, ...r }; })
-        .catch((err) => { for (const a of err.attempts ?? []) failovers.push(`${a.provider}:${a.outcome}`); return { ok: false, error: err }; });
+               .catch((err) => {
+          for (const a of err.attempts ?? []) {
+            failovers.push(`${a.provider}:${a.outcome}`);
+          }
+          return { ok: false, error: err };
+        });
       const [a, b] = await Promise.all([ask(['gemini', 'gemini-2']), ask(['groq', 'openrouter', 'cerebras', 'custom'])]);
       if (!a.ok && !b.ok) return stop(`Analysis failed on every provider: ${oneLine(a.error?.message, 220)}`);
 
