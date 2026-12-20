@@ -1,6 +1,16 @@
 try { process.loadEnvFile(); } catch {}
 import { agent, runAgent } from '@future-agi/omega-core';
 
+function stripCodeFences(value) {
+  let text = String(value ?? '').trim();
+  if (text.startsWith('```')) {
+    text = text.slice(3);
+    if (text.slice(0, 4).toLowerCase() === 'json') text = text.slice(4);
+  }
+  if (text.endsWith('```')) text = text.slice(0, -3);
+  return text.trim();
+}
+
 async function runWithRetry(fn) {
   try {
     return await fn();
@@ -45,7 +55,7 @@ Return ONLY valid JSON matching this exact structure:
     content = JSON.stringify(content);
   }
   // Clean markdown code blocks if present
-  const cleaned = content.replace(/^```json\s*/i, '').replace(/^```\s*/, '').replace(/\s*```$/, '').trim();
+  const cleaned = stripCodeFences(content);
   return JSON.parse(cleaned);
 }
 
@@ -141,7 +151,7 @@ ${JSON.stringify(analysisB, null, 2)}`;
   if (typeof decisionContent !== 'string') {
     decisionContent = JSON.stringify(decisionContent);
   }
-  const cleanedDecision = decisionContent.replace(/^```json\s*/i, '').replace(/^```\s*/, '').replace(/\s*```$/, '').trim();
+  const cleanedDecision = stripCodeFences(decisionContent);
   const parsedDecision = JSON.parse(cleanedDecision);
 
   if (!parsedDecision.allowedFiles || !Array.isArray(parsedDecision.allowedFiles) || parsedDecision.allowedFiles.length === 0) {
