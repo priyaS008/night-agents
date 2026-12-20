@@ -23,7 +23,7 @@ export function parseTestCounts(output) {
     return { passed: pass ?? 0, failed: fail ?? 0, skipped: tap('skipped') ?? 0 };
   }
 
-  const jest = text.match(/^Tests:\s+(.*)$/m);
+  const jest = text.match(/^Tests:[ \t]+(\S.*)$/m);
   if (jest) {
     const n = (label) => {
       const m = jest[1].match(new RegExp(`(\\d+)\\s+${label}`));
