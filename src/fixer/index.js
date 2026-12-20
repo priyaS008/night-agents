@@ -11,8 +11,10 @@ const KNOWN = new Set([
   'TIMED_OUT', 'RATE_LIMITED', 'REPORT_ONLY'
 ]);
 
+const GIT_BIN = process.env.GIT_BINARY || 'git';
+
 function git(cwd, args) {
-  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  return execFileSync(GIT_BIN, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 
 function findWorktree(r) {
@@ -105,4 +107,3 @@ export async function runFixer({ issue, decision, feedback, attemptNo, config } 
 
   return { status, worktreePath, baseCommit, changedFiles, attempts, message };
 }
-
