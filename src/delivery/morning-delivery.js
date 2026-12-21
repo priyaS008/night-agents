@@ -4,6 +4,7 @@ import { promisify } from 'node:util';
 import { execFile } from 'node:child_process';
 
 import { oneLine } from '../llm/redact.js';
+import { buildEmailHtml } from './morning-email-html.js';
 
 const execFileAsync = promisify(execFile);
 const MAX_BODY_CHARS = 200_000;
@@ -175,6 +176,7 @@ export async function deliverMorningReport({
         to: recipient,
         subject: buildEmailSubject(snapshot),
         text: reportText,
+        html: buildEmailHtml(snapshot),
         attachments
       });
 
