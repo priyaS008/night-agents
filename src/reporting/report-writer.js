@@ -10,20 +10,10 @@ import {
 
 import { createHash, randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
+import { isPlainObject } from '../util/common.js';
 import { generateMarkdownReport } from './report-generator.js';
 
 const STALE_TEMP_AGE_MS = 24 * 60 * 60 * 1000;
-
-/**
- * Checks whether options are a plain object.
- * @param {unknown} value
- * @returns {boolean}
- */
-function isPlainObject(value) {
-  if (value === null || typeof value !== 'object') return false;
-  const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
-}
 
 /**
  * Produces a safe, deterministic filename for a run ID.
@@ -35,7 +25,9 @@ function createReportFilename(runId) {
   const slug = runId
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .split('-')     .filter(Boolean)     .join('-')
+    .split('-')
+    .filter(Boolean)
+    .join('-')
     .slice(0, 40) || 'run';
 
   const hash = createHash('sha256')
@@ -186,6 +178,5 @@ export async function writeMarkdownReport(snapshot, options = {}) {
   } finally {
     await handle?.close();
     await unlink(temporaryPath).catch(() => {});
-    
   }
 }
