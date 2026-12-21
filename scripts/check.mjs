@@ -4,20 +4,14 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const files = [];
-(function walk(dir) {
+function walk(dir) {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
     if (statSync(full).isDirectory()) walk(full);
     else if (/\.(m?js)$/.test(name)) files.push(full);
   }
-})('.'.replace('.', 'src'));
-for (const d of ['test', 'scripts']) (function walk(dir) {
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    if (statSync(full).isDirectory()) walk(full);
-    else if (/\.(m?js)$/.test(name)) files.push(full);
-  }
-})(d);
+}
+for (const d of ['src', 'test', 'scripts']) walk(d);
 
 let bad = 0;
 for (const f of files) {
