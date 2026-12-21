@@ -1,11 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import { runGit as runGitCommand } from '../util/common.js';
 
-const execFileAsync = promisify(execFile);
-const GIT_TIMEOUT_MS = 15000;
 const MAX_BUFFER = 1024 * 1024;
 
 function failure(message) {
@@ -30,17 +27,7 @@ function isInsideOrEqual(parent, candidate) {
 }
 
 async function runGit(repositoryPath, args) {
-  const { stdout } = await execFileAsync(
-    'git',
-    ['-C', repositoryPath, ...args],
-    {
-      encoding: 'utf8',
-      timeout: GIT_TIMEOUT_MS,
-      maxBuffer: MAX_BUFFER,
-      windowsHide: true
-    }
-  );
-
+  const stdout = await runGitCommand(repositoryPath, args, { maxBuffer: MAX_BUFFER });
   return stdout.trim();
 }
 
