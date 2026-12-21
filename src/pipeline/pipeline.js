@@ -145,6 +145,13 @@ export async function processIssue({ issue, config, deps, state }) {
       fail(rec, 'publish_failed', err.message);
       return finish('failed', 'publisher', 'publishing failed');
     }
+    // Take the issue out of the queue so a later run does not redo it.
+    try {
+      await github.addLabels?.(issue.number, [config.doneLabel ?? 'agent-done']);
+      await github.removeLabel?.(issue.number, config.label);
+    } catch (err) {
+      await note('publisher', `labels not updated: ${String(err.message).slice(0, 200)}`, 'failed');
+    }
     return finish('completed', 'pipeline', 'patch verified and published');
   }
 

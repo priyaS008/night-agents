@@ -120,7 +120,11 @@ export function createGitHubClient({
       return data?.data?.markPullRequestReadyForReview?.pullRequest;
     },
 
-    commentOnIssue: (number, body) => request('POST', `${repoPath}/issues/${number}/comments`, { body })
+    commentOnIssue: (number, body) => request('POST', `${repoPath}/issues/${number}/comments`, { body }),
+
+    addLabels: (number, labels) => request('POST', `${repoPath}/issues/${number}/labels`, { labels }),
+
+    removeLabel: (number, label) => request('DELETE', `${repoPath}/issues/${number}/labels/${encodeURIComponent(label)}`)
   };
 
   return client;
