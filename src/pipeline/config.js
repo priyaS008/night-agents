@@ -8,6 +8,7 @@ export const DEFAULTS = Object.freeze({
   maxAttempts: 3,
   stateFile: '.night-agents/state.json',
   reportsDir: 'reports',
+  runsDir: 'runs',
   worktreeRoot: '.night-agents/worktrees',
   github: { repository: '', token: '', baseBranch: 'main' },
   pr: {
