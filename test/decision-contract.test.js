@@ -13,6 +13,16 @@ describe('Decision Agent Contract Validator', () => {
     action: 'fix'
   };
 
+  function checkInvalid(overrides, expectedErrorSubstring) {
+    const payload = { ...baseValidPayload, ...overrides };
+    const result = validateDecisionPayload(payload);
+    assert.equal(result.ok, false);
+    assert.equal(result.status, 'NEEDS_HUMAN');
+    assert.equal(result.shouldFix, false);
+    assert.ok(result.errors.some(e => e.includes(expectedErrorSubstring)));
+    return result;
+  }
+
   test('valid fix', () => {
     const payload = { ...baseValidPayload };
     const result = validateDecisionPayload(payload);
