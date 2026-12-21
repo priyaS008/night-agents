@@ -127,6 +127,7 @@ export function loadConfig({ file, env = process.env, overrides = {}, cwd = proc
   config.repoPath = path.resolve(cwd, config.repoPath);
   config.stateFile = path.resolve(cwd, config.stateFile);
   config.reportsDir = path.resolve(cwd, config.reportsDir);
+  config.runsDir = path.resolve(cwd, config.runsDir);
   config.worktreeRoot = path.resolve(cwd, config.worktreeRoot);
   return config;
 }
