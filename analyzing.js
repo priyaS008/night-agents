@@ -1,15 +1,6 @@
 try { process.loadEnvFile(); } catch {}
 import { agent, runAgent } from '@future-agi/omega-core';
-
-function stripCodeFences(value) {
-  let text = String(value ?? '').trim();
-  if (text.startsWith('```')) {
-    text = text.slice(3);
-    if (text.slice(0, 4).toLowerCase() === 'json') text = text.slice(4);
-  }
-  if (text.endsWith('```')) text = text.slice(0, -3);
-  return text.trim();
-}
+import { stripCodeFences } from './src/util/common.js';
 
 async function runWithRetry(fn) {
   try {
