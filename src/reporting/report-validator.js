@@ -4,17 +4,7 @@ import {
   CHECK_STATUSES,
   MODEL_OUTCOMES
 } from './report-schema.js';
-
-/**
- * Checks whether a value is a plain object.
- * @param {unknown} value
- * @returns {boolean}
- */
-function isPlainObject(value) {
-  if (value === null || typeof value !== 'object') return false;
-  const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
-}
+import { isPlainObject } from '../util/common.js';
 
 /**
  * Checks whether a string contains non-whitespace characters.
@@ -68,6 +58,7 @@ export function isISODateTime(value) {
 
   return Number.isFinite(Date.parse(value));
 }
+
 /**
  * Validates an optional nested object.
  * @param {object} parent
