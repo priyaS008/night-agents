@@ -46,13 +46,20 @@ export async function processIssue({ issue, config, deps, state }) {
     return rec;
   };
 
+  // Temporary problems (rate limit, model outage) stay in_progress so a later cycle retries them.
+  const retryLater = (agent, event) => {
+    rec.retries = (rec.retries ?? 0) + 1;
+    const giveUp = rec.retries > (config.maxTransientRetries ?? 12);
+    return finish(giveUp ? 'failed' : 'in_progress', agent, giveUp ? `${event}, giving up` : `${event}, will retry`);
+  };
+
   // 1. Understand the issue.
   if (!rec.decision) {
     try {
       rec.decision = await analyzer(issue);
     } catch (err) {
       fail(rec, 'analyzer_failed', err.message);
-      return finish('failed', 'analyzer', 'analysis failed');
+      return retryLater('analyzer', 'analysis failed');
     }
     await note('analyzer', 'problem statement written', 'completed');
   }
@@ -82,7 +89,7 @@ export async function processIssue({ issue, config, deps, state }) {
     const status = String(fixed?.status ?? '').toUpperCase();
     if (status === 'NEEDS_HUMAN') { fail(rec, 'needs_human', fixed.message ?? 'The Fixer needs human input.'); return finish('needs_human', 'fixer', 'needs human input'); }
     if (status === 'REPORT_ONLY') return finish('skipped', 'fixer', 'report only');
-    if (status === 'RATE_LIMITED') { fail(rec, 'rate_limited', fixed.message ?? 'Model rate limit reached.'); return finish('failed', 'fixer', 'rate limited, stopping'); }
+    if (status === 'RATE_LIMITED') { fail(rec, 'rate_limited', fixed.message ?? 'Model rate limit reached.'); return retryLater('fixer', 'rate limited'); }
     if (status !== 'PATCH_READY_FOR_VERIFICATION') {
       feedback = fixed?.message ? `Your previous attempt ended with ${status || 'no status'}: ${fixed.message}` : `Your previous attempt ended with ${status || 'no status'}. Try again.`;
       fail(rec, status.toLowerCase() || 'fixer_failed', fixed?.message ?? `Fixer ended with ${status || 'no status'}.`);

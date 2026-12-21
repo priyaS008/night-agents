@@ -59,7 +59,7 @@ test('gives up after maxAttempts and asks for a human; nothing is pushed', async
 });
 
 test('NEEDS_HUMAN, REPORT_ONLY and RATE_LIMITED stop at once', async () => {
-  for (const [status, expected] of [['NEEDS_HUMAN', 'needs_human'], ['REPORT_ONLY', 'skipped'], ['RATE_LIMITED', 'failed']]) {
+  for (const [status, expected] of [['NEEDS_HUMAN', 'needs_human'], ['REPORT_ONLY', 'skipped'], ['RATE_LIMITED', 'in_progress']]) {
     const ctx = await setup();
     const fixer = scriptedFixer(ctx.config, [{ status, message: 'm' }]);
     const rec = await go(ctx, fixer);
@@ -83,7 +83,7 @@ test('a crashing Fixer or analyzer marks the task failed with a code', async () 
 
   ctx = await setup();
   rec = await go(ctx, scriptedFixer(ctx.config, [good]), { analyzer: async () => { throw new Error('no model'); } });
-  assert.deepEqual([rec.status, rec.error.code], ['failed', 'analyzer_failed']);
+  assert.deepEqual([rec.status, rec.error.code], ['in_progress', 'analyzer_failed']);
 });
 
 test('analyzer can route an issue to report-only or a human', async () => {
