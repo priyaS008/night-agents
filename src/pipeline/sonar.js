@@ -2,12 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { run as defaultRun, redact, tail } from './exec.js';
-
-function stripTrailingSlashes(value) {
-  let end = value.length;
-  while (end > 0 && value[end - 1] === '/') end -= 1;
-  return value.slice(0, end);
-}
+import { stripTrailingSlashes } from '../util/common.js';
 
 const defaultWait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
