@@ -1,11 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { resolveAllowedFile } from './allowed-files.js';
+import { runGit as runGitCommand } from '../util/common.js';
 
-const execFileAsync = promisify(execFile);
-const GIT_TIMEOUT_MS = 15000;
 const MAX_BUFFER = 4 * 1024 * 1024;
 const DEFAULT_MAX_CHANGED_FILES = 2000;
 
@@ -17,19 +14,8 @@ function failure(errors) {
   };
 }
 
-async function runGit(repositoryPath, args) {
-  const { stdout } = await execFileAsync(
-    'git',
-    ['-C', repositoryPath, ...args],
-    {
-      encoding: 'buffer',
-      timeout: GIT_TIMEOUT_MS,
-      maxBuffer: MAX_BUFFER,
-      windowsHide: true
-    }
-  );
-
-  return stdout;
+function runGit(repositoryPath, args) {
+  return runGitCommand(repositoryPath, args, { encoding: 'buffer', maxBuffer: MAX_BUFFER });
 }
 
 function parseNameStatus(buffer) {
