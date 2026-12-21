@@ -31,6 +31,7 @@ export const DEFAULTS = Object.freeze({
     host: '',
     token: '',
     projectKey: '',
+    organization: '',
     scannerCommand: 'sonar-scanner',
     timeoutMs: 600_000
   },
@@ -115,7 +116,8 @@ export function loadConfig({ file, env = process.env, overrides = {}, cwd = proc
     sonar: {
       ...(env.SONAR_TOKEN ? { token: env.SONAR_TOKEN } : {}),
       ...(env.SONAR_HOST_URL ? { host: env.SONAR_HOST_URL } : {}),
-      ...(env.SONAR_PROJECT_KEY ? { projectKey: env.SONAR_PROJECT_KEY } : {})
+      ...(env.SONAR_PROJECT_KEY ? { projectKey: env.SONAR_PROJECT_KEY } : {}),
+      ...(env.SONAR_ORGANIZATION ? { organization: env.SONAR_ORGANIZATION } : {})
     }
   };
   config = merge(config, fromEnv);

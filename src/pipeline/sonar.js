@@ -58,6 +58,8 @@ export async function runSonarGate({
       '-Dsonar.scm.disabled=true',
       `-Dsonar.working.directory=${workDir}`
     ];
+    // SonarQube Cloud needs the organization; a self-hosted server does not.
+    if (sonar.organization) args.push(`-Dsonar.organization=${sonar.organization}`);
     // The token goes in the environment, never on the command line.
     const env = { ...process.env, SONAR_TOKEN: sonar.token };
 
