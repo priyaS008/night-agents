@@ -101,186 +101,92 @@ async function cleanFixture(fixture) {
   }
 }
 
+// Builds a fresh worktree, applies one change, inspects it and always cleans up.
+async function inspectAfter(change, allowedFiles, action) {
+  const f = await makeFixture();
+
+  try {
+    await change((...parts) => path.join(f.worktreePath, ...parts));
+
+    return await inspectCandidatePatch({
+      worktreePath: f.worktreePath,
+      baseCommit: f.baseCommit,
+      decisionPayload: decision(allowedFiles, action)
+    });
+  } finally {
+    await cleanFixture(f);
+  }
+}
+
+const writes = (parts, content) => at => fs.writeFile(at(...parts), content);
+
+function assertNeedsHuman(result) {
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 'NEEDS_HUMAN');
+}
+
+function assertReady(result) {
+  assert.equal(result.ok, true);
+  assert.equal(result.status, 'PATCH_READY_FOR_VERIFICATION');
+}
+
+function assertChanged(result, filePath, status) {
+  assertReady(result);
+  assert.ok(
+    result.changedFiles.some(file => file.path === filePath && file.status === status)
+  );
+}
+
 describe('inspectCandidatePatch', () => {
   test('returns NO_CHANGE for an unchanged worktree', async () => {
-    const f = await makeFixture();
+    const result = await inspectAfter(() => {}, ['src/app.js']);
 
-    try {
-      const result = await inspectCandidatePatch({
-        worktreePath: f.worktreePath,
-        baseCommit: f.baseCommit,
-        decisionPayload: decision(['src/app.js'])
-      });
-
-      assert.equal(result.ok, true);
-      assert.equal(result.status, 'NO_CHANGE');
-      assert.deepEqual(result.changedFiles, []);
-    } finally {
-      await cleanFixture(f);
-    }
+    assert.equal(result.ok, true);
+    assert.equal(result.status, 'NO_CHANGE');
+    assert.deepEqual(result.changedFiles, []);
   });
 
   test('accepts an approved modified file', async () => {
-    const f = await makeFixture();
+    const change = writes(['src', 'app.js'], 'console.log("fixed");\n');
+    const result = await inspectAfter(change, ['src/app.js']);
 
-    try {
-      await fs.writeFile(
-        path.join(f.worktreePath, 'src', 'app.js'),
-        'console.log("fixed");\n'
-      );
-
-      const result = await inspectCandidatePatch({
-        worktreePath: f.worktreePath,
-        baseCommit: f.baseCommit,
-        decisionPayload: decision(['src/app.js'])
-      });
-
-      assert.equal(result.ok, true);
-      assert.equal(result.status, 'PATCH_READY_FOR_VERIFICATION');
-      assert.deepEqual(result.changedFiles, [
-        { path: 'src/app.js', status: 'MODIFIED' }
-      ]);
-    } finally {
-      await cleanFixture(f);
-    }
+    assertReady(result);
+    assert.deepEqual(result.changedFiles, [{ path: 'src/app.js', status: 'MODIFIED' }]);
   });
 
   test('rejects a modified file outside the allowlist', async () => {
-    const f = await makeFixture();
+    const change = writes(['src', 'other.js'], 'unauthorized change\n');
 
-    try {
-      await fs.writeFile(
-        path.join(f.worktreePath, 'src', 'other.js'),
-        'unauthorized change\n'
-      );
-
-      const result = await inspectCandidatePatch({
-        worktreePath: f.worktreePath,
-        baseCommit: f.baseCommit,
-        decisionPayload: decision(['src/app.js'])
-      });
-
-      assert.equal(result.ok, false);
-      assert.equal(result.status, 'NEEDS_HUMAN');
-    } finally {
-      await cleanFixture(f);
-    }
+    assertNeedsHuman(await inspectAfter(change, ['src/app.js']));
   });
 
   test('accepts a new approved untracked file', async () => {
-    const f = await makeFixture();
+    const change = writes(['src', 'new.js'], 'export const value = 1;\n');
 
-    try {
-      await fs.writeFile(
-        path.join(f.worktreePath, 'src', 'new.js'),
-        'export const value = 1;\n'
-      );
-
-      const result = await inspectCandidatePatch({
-        worktreePath: f.worktreePath,
-        baseCommit: f.baseCommit,
-        decisionPayload: decision(['src/new.js'])
-      });
-
-      assert.equal(result.ok, true);
-      assert.equal(result.status, 'PATCH_READY_FOR_VERIFICATION');
-      assert.ok(
-        result.changedFiles.some(file =>
-          file.path === 'src/new.js' && file.status === 'ADDED'
-        )
-      );
-    } finally {
-      await cleanFixture(f);
-    }
+    assertChanged(await inspectAfter(change, ['src/new.js']), 'src/new.js', 'ADDED');
   });
 
   test('accepts deletion of an approved file for verifier review', async () => {
-    const f = await makeFixture();
+    const change = at => fs.rm(at('src', 'app.js'));
 
-    try {
-      await fs.rm(path.join(f.worktreePath, 'src', 'app.js'));
-
-      const result = await inspectCandidatePatch({
-        worktreePath: f.worktreePath,
-        baseCommit: f.baseCommit,
-        decisionPayload: decision(['src/app.js'])
-      });
-
-      assert.equal(result.ok, true);
-      assert.equal(result.status, 'PATCH_READY_FOR_VERIFICATION');
-      assert.ok(
-        result.changedFiles.some(file =>
-          file.path === 'src/app.js' && file.status === 'DELETED'
-        )
-      );
-    } finally {
-      await cleanFixture(f);
-    }
+    assertChanged(await inspectAfter(change, ['src/app.js']), 'src/app.js', 'DELETED');
   });
 
   test('rejects ignored .env files', async () => {
-    const f = await makeFixture();
+    const change = writes(['.env'], 'SECRET=test-value\n');
 
-    try {
-      await fs.writeFile(
-        path.join(f.worktreePath, '.env'),
-        'SECRET=test-value\n'
-      );
-
-      const result = await inspectCandidatePatch({
-        worktreePath: f.worktreePath,
-        baseCommit: f.baseCommit,
-        decisionPayload: decision(['.env'])
-      });
-
-      assert.equal(result.ok, false);
-      assert.equal(result.status, 'NEEDS_HUMAN');
-    } finally {
-      await cleanFixture(f);
-    }
+    assertNeedsHuman(await inspectAfter(change, ['.env']));
   });
 
   test('rejects report-only decisions', async () => {
-    const f = await makeFixture();
+    const change = writes(['src', 'app.js'], 'change\n');
 
-    try {
-      await fs.writeFile(
-        path.join(f.worktreePath, 'src', 'app.js'),
-        'change\n'
-      );
-
-      const result = await inspectCandidatePatch({
-        worktreePath: f.worktreePath,
-        baseCommit: f.baseCommit,
-        decisionPayload: decision(['src/app.js'], 'report')
-      });
-
-      assert.equal(result.ok, false);
-      assert.equal(result.status, 'NEEDS_HUMAN');
-    } finally {
-      await cleanFixture(f);
-    }
+    assertNeedsHuman(await inspectAfter(change, ['src/app.js'], 'report'));
   });
 
   test('rejects a symlinked changed file', async () => {
-    const f = await makeFixture();
+    const change = at => fs.symlink(at('src', 'app.js'), at('src', 'link.js'));
 
-    try {
-      await fs.symlink(
-        path.join(f.worktreePath, 'src', 'app.js'),
-        path.join(f.worktreePath, 'src', 'link.js')
-      );
-
-      const result = await inspectCandidatePatch({
-        worktreePath: f.worktreePath,
-        baseCommit: f.baseCommit,
-        decisionPayload: decision(['src/link.js'])
-      });
-
-      assert.equal(result.ok, false);
-      assert.equal(result.status, 'NEEDS_HUMAN');
-    } finally {
-      await cleanFixture(f);
-    }
+    assertNeedsHuman(await inspectAfter(change, ['src/link.js']));
   });
 });
