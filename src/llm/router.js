@@ -1,4 +1,5 @@
 import { redact, oneLine } from './redact.js';
+import { stripCodeFences, stripTrailingSlashes } from '../util/common.js';
 
 /**
  * Multi-provider LLM router with automatic failover.
@@ -82,20 +83,6 @@ export function classify(status, bodyText, headers) {
   if (status === 400 || status === 422) return new ProviderError('bad_request', `request rejected (HTTP ${status}): ${oneLine(body, 160)}`, { status });
   return new ProviderError('unavailable', `HTTP ${status}: ${oneLine(body, 160)}`, { status, cooldownMs: 30_000 });
 }
-function stripCodeFences(value) {
-  let text = String(value ?? '').trim();
-  if (text.startsWith('```')) {
-    text = text.slice(3);
-    if (text.slice(0, 4).toLowerCase() === 'json') text = text.slice(4);
-  }
-  if (text.endsWith('```')) text = text.slice(0, -3);
-  return text.trim();
-}
-function stripTrailingSlashes(value) {
-  let end = value.length;
-  while (end > 0 && value[end - 1] === '/') end -= 1;
-  return value.slice(0, end);
-}
 
 /** Parses JSON that may be wrapped in code fences or surrounded by prose. */
 export function parseJson(text) {
@@ -121,7 +108,7 @@ async function requestProvider(p, { system, prompt, json, temperature, maxTokens
       ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {})
     };
   } else {
-      url = `${stripTrailingSlashes(p.baseUrl)}/chat/completions`;
+    url = `${stripTrailingSlashes(p.baseUrl)}/chat/completions`;
     headers = { 'Content-Type': 'application/json', ...(p.apiKey ? { Authorization: `Bearer ${p.apiKey}` } : {}) };
     body = {
       model: p.model,
