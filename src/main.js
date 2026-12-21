@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { loadConfig, validateConfig } from './pipeline/config.js';
 import { createGitHubClient } from './pipeline/github.js';
 import { createStateStore } from './pipeline/state.js';
+import { withEventLog } from './pipeline/event-log.js';
 import { loadAnalyzer, loadFixer } from './pipeline/plugins.js';
 import { runOmegaNight } from './omega/orchestrator.js';
 import { deliverMorningReport } from './delivery/morning-delivery.js';
@@ -128,7 +129,7 @@ export async function main(argv = process.argv.slice(2), { cwd = process.cwd(), 
     fixer: await loadFixer(config, cwd),
     shouldStop: () => stop
   };
-  const store = createStateStore(config.stateFile);
+  const store = withEventLog(createStateStore(config.stateFile), log);
   // Restarting after a crash or a killed process continues where it stopped, unless told not to.
   const resume = !values['no-resume'];
 
