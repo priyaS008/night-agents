@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import os from 'node:os';
 import { runSonarGate } from '../../src/pipeline/sonar.js';
+import { run as realRun } from '../../src/pipeline/exec.js';
 import { baseConfig } from './helpers.js';
 
 const sonarConfig = baseConfig(undefined, {
@@ -102,4 +104,40 @@ test('server problems and odd gate states are unavailable', async () => {
   r = await runSonarGate({ worktreePath: '/x', config: { ...sonarConfig, sonar: { ...sonarConfig.sonar, timeoutMs: 30 } }, issueNumber: 1, attemptNo: 1, run: fakeScanner(), fetchImpl: never.fetchImpl, wait: (ms) => new Promise((res) => setTimeout(res, 20)), pollMs: 1 });
   assert.equal(r.status, 'unavailable');
   assert.match(r.detail, /Timed out/);
+});
+
+test('src + test project: real coverage report is passed to the scanner', async () => {
+  const wt = await fs.mkdtemp(path.join(os.tmpdir(), 'sonar wt-'));
+  try {
+    await fs.mkdir(path.join(wt, 'src'));
+    await fs.mkdir(path.join(wt, 'test'));
+    await fs.writeFile(path.join(wt, 'package.json'), '{"type":"module"}');
+    await fs.writeFile(path.join(wt, 'src', 'm.js'), 'export const one = () => 1;\n');
+    await fs.writeFile(path.join(wt, 'test', 'm.test.js'), "import test from 'node:test';\nimport { one } from '../src/m.js';\ntest('one', () => one());\n");
+
+    const seen = [];
+    let lcov;
+    const scanner = fakeScanner({ seen });
+    const fake = async (cmd, args, opts) => {
+      if (cmd === process.execPath) return realRun(cmd, args, opts);
+      const arg = args.find((a) => a.startsWith('-Dsonar.javascript.lcov.reportPaths='));
+      lcov = await fs.readFile(arg.slice(arg.indexOf('=') + 1), 'utf8');
+      return scanner(cmd, args, opts);
+    };
+    const r = await call({ worktreePath: wt, run: fake, fetchImpl: fakeServer({ gate: { status: 'OK' } }).fetchImpl });
+    assert.equal(r.status, 'passed');
+    assert.match(lcov, /SF:src[\\/]m\.js/);
+    assert.ok(seen[0].args.includes('-Dsonar.sources=src'));
+    assert.ok(seen[0].args.includes('-Dsonar.tests=test'));
+  } finally {
+    await fs.rm(wt, { recursive: true, force: true });
+  }
+});
+
+test('project without src or test folders: scans everything, no coverage arguments', async () => {
+  const seen = [];
+  await call({ run: fakeScanner({ seen }), fetchImpl: fakeServer({ gate: { status: 'OK' } }).fetchImpl });
+  assert.equal(seen.length, 1);
+  assert.ok(seen[0].args.includes('-Dsonar.sources=.'));
+  assert.ok(!seen[0].args.some((a) => /sonar\.tests=|lcov/.test(a)));
 });
