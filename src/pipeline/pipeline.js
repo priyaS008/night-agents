@@ -19,6 +19,9 @@ const fail = (rec, code, message) => {
   rec.error = { code, message: String(message).slice(0, 500) };
 };
 
+// Stages that mean the Fixer has already produced a verified patch.
+const AFTER_FIX = new Set(['fixed_and_verified', 'published']);
+
 export async function analyzeIssue({ issue, config, deps, state }) {
   const {
     analyzer, save = async () => {}, now = () => new Date()
@@ -27,6 +30,8 @@ export async function analyzeIssue({ issue, config, deps, state }) {
   const rec = (state.issues[issue.number] ??= {
     issueNumber: issue.number, title: issue.title, status: 'in_progress', attempts: 0, modelAttempts: []
   });
+  // A restart must never undo finished work.
+  if (AFTER_FIX.has(rec.stage)) return rec;
   rec.status = 'in_progress';
   delete rec.error;
 
@@ -71,7 +76,8 @@ export async function fixAndVerifyIssue({ issue, config, deps, state }) {
   } = deps;
 
   const rec = state.issues[issue.number];
-  if (!rec || rec.status !== 'in_progress') return rec;
+  // No 'analyzed' stage means the analysis failed, so there is nothing to fix yet.
+  if (!rec || rec.status !== 'in_progress' || rec.stage !== 'analyzed') return rec;
 
   const note = async (agent, event, status) => {
     addEvent(state, { agent, event: `${event} (issue #${issue.number})`, status, now: now() });
@@ -116,7 +122,7 @@ export async function fixAndVerifyIssue({ issue, config, deps, state }) {
     const status = String(fixed?.status ?? '').toUpperCase();
     if (status === 'NEEDS_HUMAN') { fail(rec, 'needs_human', fixed.message ?? 'The Fixer needs human input.'); return finish('needs_human', 'fixer', 'needs human input'); }
     if (status === 'REPORT_ONLY') return finish('skipped', 'fixer', 'report only');
-    if (status === 'RATE_LIMITED') { fail(rec, 'rate_limited', fixed.message ?? 'Model rate limit reached.'); return retryLater('fixer', 'rate limited'); }
+    if (status === 'RATE_LIMITED') { fail(rec, 'rate_limited', fixed.message ?? 'Model rate limit reached.'); rec.attempts = attemptNo - 1; return retryLater('fixer', 'rate limited'); }
     if (status !== 'PATCH_READY_FOR_VERIFICATION') {
       feedback = fixed?.message ? `Your previous attempt ended with ${status || 'no status'}: ${fixed.message}` : `Your previous attempt ended with ${status || 'no status'}. Try again.`;
       rec.feedback = feedback;
@@ -160,6 +166,7 @@ export async function fixAndVerifyIssue({ issue, config, deps, state }) {
     }
 
     delete rec.error;
+    delete rec.feedback;
     rec.stage = 'fixed_and_verified';
     await save();
     return rec;
@@ -176,7 +183,7 @@ export async function publishIssue({ issue, config, deps, state }) {
   } = deps;
 
   const rec = state.issues[issue.number];
-  if (!rec || rec.status !== 'in_progress') return rec;
+  if (!rec || rec.status !== 'in_progress' || rec.stage !== 'fixed_and_verified') return rec;
 
   const note = async (agent, event, status) => {
     addEvent(state, { agent, event: `${event} (issue #${issue.number})`, status, now: now() });
@@ -193,7 +200,9 @@ export async function publishIssue({ issue, config, deps, state }) {
     return finish('completed', 'pipeline', 'patch verified (publishing disabled)');
   }
 
-  const { verification, sonar, changedFiles, worktreePath, decision, attempts: attemptNo } = rec;
+  const { changedFiles, worktreePath, decision, attempts: attemptNo } = rec;
+  const verification = { ...rec.verification, ...(rec.tests ? { tests: rec.tests } : {}) };
+  const sonar = { status: rec.sonar?.qualityGate, dashboardUrl: rec.sonar?.dashboardUrl, detail: rec.sonar?.detail };
   try {
     const branch = branchFor(config, issue.number);
     const pushed = await commitAndPush({ run: deps.run ?? defaultRun, config, worktreePath, issue, changedFiles });
@@ -235,9 +244,9 @@ export async function publishIssue({ issue, config, deps, state }) {
  */
 export async function processIssue({ issue, config, deps, state }) {
   const analyzed = await analyzeIssue({ issue, config, deps, state });
-  if (analyzed.status !== 'in_progress') return analyzed;
+  if (analyzed.status !== 'in_progress' || !analyzed.stage) return analyzed;
   const fixed = await fixAndVerifyIssue({ issue, config, deps, state });
-  if (fixed.status !== 'in_progress') return fixed;
+  if (fixed.status !== 'in_progress' || fixed.stage !== 'fixed_and_verified') return fixed;
   return publishIssue({ issue, config, deps, state });
 }
 

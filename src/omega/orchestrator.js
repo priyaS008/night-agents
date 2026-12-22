@@ -15,7 +15,8 @@ import { runVerifier } from '../pipeline/verifier.js';
 import { runSonarGate } from '../pipeline/sonar.js';
 import { run as defaultRun } from '../pipeline/exec.js';
 import { buildSnapshot } from '../pipeline/adapter.js';
-import { addEvent, newRunState } from '../pipeline/state.js';
+import { publishRunReport } from '../reporting/index.js';
+import { addEvent, isTerminal, newRunState } from '../pipeline/state.js';
 
 function safeJson(value) {
   try {
@@ -84,7 +85,7 @@ export async function runOmegaNight({
       for (const issue of issues) {
         if (allDeps.shouldStop?.()) break;
         const rec = state.issues[issue.number];
-        if (rec && (rec.status === 'completed' || rec.status === 'skipped' || rec.stage === 'analyzed' || rec.stage === 'fixed_and_verified' || rec.stage === 'published')) {
+        if (isTerminal(rec) || rec?.stage) {
           continue;
         }
         await analyzeIssue({ issue, config, deps: allDeps, state });
@@ -101,9 +102,7 @@ export async function runOmegaNight({
       for (const issue of issues) {
         if (allDeps.shouldStop?.()) break;
         const rec = state.issues[issue.number];
-        if (!rec || rec.status === 'completed' || rec.status === 'skipped' || rec.status === 'needs_human' || rec.stage === 'fixed_and_verified' || rec.stage === 'published' || (rec.verification && rec.verification.status === 'passed')) {
-          continue;
-        }
+        if (!rec || isTerminal(rec)) continue;
         await fixAndVerifyIssue({ issue, config, deps: allDeps, state });
       }
       return safeJson({ status: 'completed' });
@@ -118,12 +117,8 @@ export async function runOmegaNight({
       for (const issue of issues) {
         if (allDeps.shouldStop?.()) break;
         const rec = state.issues[issue.number];
-        if (!rec || rec.status === 'completed' || rec.status === 'skipped' || rec.status === 'needs_human' || rec.stage === 'published') {
-          continue;
-        }
-        if (rec.verification?.status === 'passed' && (rec.sonar?.qualityGate === 'passed' || rec.sonar?.qualityGate === 'not_run' || rec.sonar?.qualityGate === 'unavailable')) {
-          await publishIssue({ issue, config, deps: allDeps, state });
-        }
+        if (!rec || isTerminal(rec)) continue;
+        await publishIssue({ issue, config, deps: allDeps, state });
       }
       return safeJson({ status: 'completed' });
     }
@@ -164,9 +159,14 @@ export async function runOmegaNight({
     thrownError = error;
   }
 
+  // Omega reports a failed step in the run result instead of throwing.
+  const crash = thrownError ?? (run?.status === 'succeeded' ? undefined
+    : new Error(`Omega workflow ${run?.status ?? 'unknown'}: ${run?.error?.message ?? 'a step did not finish'}`));
+  if (crash) addEvent(state, { agent: 'pipeline', event: `crashed: ${String(crash.message).slice(0, 200)}`, status: 'failed', now: now() });
+
   const stopped = Boolean(allDeps.shouldStop?.());
   const unfinished = Object.values(state.issues).some((i) => i.status === 'in_progress');
-  const interrupted = Boolean(thrownError) || stopped || unfinished;
+  const interrupted = Boolean(crash) || stopped || unfinished;
 
   if (!interrupted) {
     state.finished = true;
@@ -256,7 +256,7 @@ export async function runOmegaNight({
     snapshot,
     report,
     reportError,
-    crash: thrownError,
+    crash,
     interrupted,
     morningDelivery,
     omega: { run, report: omegaReport, reportPath, morningDelivery }

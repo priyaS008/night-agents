@@ -35,16 +35,21 @@ test('omega stage-level execution and restart without calling Fixer twice for ve
 
   const store = createStateStore(path.join(dir, 'state.json'));
 
-  // First run
-  const res1 = await runOmegaNight({ config, deps, store, issues: [{ number: 42, title: 'Fix bug' }], resume: false });
-  assert.equal(res1.state.issues[42].status, 'completed');
-  assert.equal(res1.state.issues[42].stage, 'published');
+  // First run stops after the fix is verified, before publishing.
+  let stop = false;
+  deps.shouldStop = () => stop;
+  deps.sonarGate = async () => { stop = true; return { status: 'passed', detail: 'ok' }; };
+
+  const res1 = await runOmegaNight({ config, deps, store, issues: [{ number: 42, title: 'Fix bug' }] });
+  assert.equal(res1.state.issues[42].stage, 'fixed_and_verified');
+  assert.equal(res1.state.finished, false);
   assert.equal(fixerCalls, 1);
 
-  // Reload store state for resume=true
+  // Restart from the saved state
+  stop = false;
   const loadedStore = createStateStore(path.join(dir, 'state.json'));
-  fixerCalls = 0;
   const res2 = await runOmegaNight({ config, deps, store: loadedStore, issues: [{ number: 42, title: 'Fix bug' }], resume: true });
   assert.equal(res2.state.issues[42].status, 'completed');
-  assert.equal(fixerCalls, 0, 'Fixer must not be called again for an issue whose fix is already verified/published');
+  assert.equal(res2.state.issues[42].stage, 'published');
+  assert.equal(fixerCalls, 1, 'Fixer must not be called again for a verified fix');
 });
