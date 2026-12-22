@@ -19,20 +19,19 @@ const fail = (rec, code, message) => {
   rec.error = { code, message: String(message).slice(0, 500) };
 };
 
-/**
- * Runs one issue through: analyze -> fix -> verify -> SonarQube -> publish.
- * A failed check sends its feedback back to the Fixer, up to config.maxAttempts times.
- * The record in state.issues[n] is updated in place and saved after every step.
- */
-export async function processIssue({ issue, config, deps, state }) {
+// Stages that mean the Fixer has already produced a verified patch.
+const AFTER_FIX = new Set(['fixed_and_verified', 'published']);
+
+export async function analyzeIssue({ issue, config, deps, state }) {
   const {
-    analyzer, fixer, github, save = async () => {}, shouldStop = () => false,
-    run = defaultRun, verify = runVerifier, sonarGate = runSonarGate, now = () => new Date()
+    analyzer, save = async () => {}, now = () => new Date()
   } = deps;
 
   const rec = (state.issues[issue.number] ??= {
     issueNumber: issue.number, title: issue.title, status: 'in_progress', attempts: 0, modelAttempts: []
   });
+  // A restart must never undo finished work.
+  if (AFTER_FIX.has(rec.stage)) return rec;
   rec.status = 'in_progress';
   delete rec.error;
 
@@ -46,14 +45,12 @@ export async function processIssue({ issue, config, deps, state }) {
     return rec;
   };
 
-  // Temporary problems (rate limit, model outage) stay in_progress so a later cycle retries them.
   const retryLater = (agent, event) => {
     rec.retries = (rec.retries ?? 0) + 1;
     const giveUp = rec.retries > (config.maxTransientRetries ?? 12);
     return finish(giveUp ? 'failed' : 'in_progress', agent, giveUp ? `${event}, giving up` : `${event}, will retry`);
   };
 
-  // 1. Understand the issue.
   if (!rec.decision) {
     try {
       rec.decision = await analyzer(issue);
@@ -67,13 +64,49 @@ export async function processIssue({ issue, config, deps, state }) {
   if (action === 'report_only') return finish('skipped', 'analyzer', 'marked report-only');
   if (action === 'needs_human') return finish('needs_human', 'analyzer', 'needs human input');
 
-  // 2. Fix, verify, gate: with retries.
-  let feedback = '';
-  for (let attemptNo = 1; attemptNo <= config.maxAttempts; attemptNo += 1) {
+  rec.stage = 'analyzed';
+  await save();
+  return rec;
+}
+
+export async function fixAndVerifyIssue({ issue, config, deps, state }) {
+  const {
+    fixer, save = async () => {}, shouldStop = () => false,
+    run = defaultRun, verify = runVerifier, sonarGate = runSonarGate, now = () => new Date()
+  } = deps;
+
+  const rec = state.issues[issue.number];
+  // No 'analyzed' stage means the analysis failed, so there is nothing to fix yet.
+  if (!rec || rec.status !== 'in_progress' || rec.stage !== 'analyzed') return rec;
+
+  const note = async (agent, event, status) => {
+    addEvent(state, { agent, event: `${event} (issue #${issue.number})`, status, now: now() });
+    await save();
+  };
+  const finish = async (status, agent, event) => {
+    rec.status = status;
+    await note(agent, event, status);
+    return rec;
+  };
+
+  const retryLater = (agent, event) => {
+    rec.retries = (rec.retries ?? 0) + 1;
+    const giveUp = rec.retries > (config.maxTransientRetries ?? 12);
+    return finish(giveUp ? 'failed' : 'in_progress', agent, giveUp ? `${event}, giving up` : `${event}, will retry`);
+  };
+
+  let feedback = rec.feedback ?? '';
+  let attemptNo = rec.attempts || 0;
+
+  for (; attemptNo < config.maxAttempts; ) {
     if (shouldStop()) {
       await note('pipeline', 'stopped before next attempt', 'interrupted');
-      return rec; // stays in_progress so a resume picks it up
+      rec.attempts = attemptNo;
+      rec.feedback = feedback;
+      await save();
+      return rec;
     }
+    attemptNo += 1;
     rec.attempts = attemptNo;
 
     let fixed;
@@ -89,10 +122,12 @@ export async function processIssue({ issue, config, deps, state }) {
     const status = String(fixed?.status ?? '').toUpperCase();
     if (status === 'NEEDS_HUMAN') { fail(rec, 'needs_human', fixed.message ?? 'The Fixer needs human input.'); return finish('needs_human', 'fixer', 'needs human input'); }
     if (status === 'REPORT_ONLY') return finish('skipped', 'fixer', 'report only');
-    if (status === 'RATE_LIMITED') { fail(rec, 'rate_limited', fixed.message ?? 'Model rate limit reached.'); return retryLater('fixer', 'rate limited'); }
+    if (status === 'RATE_LIMITED') { fail(rec, 'rate_limited', fixed.message ?? 'Model rate limit reached.'); rec.attempts = attemptNo - 1; return retryLater('fixer', 'rate limited'); }
     if (status !== 'PATCH_READY_FOR_VERIFICATION') {
       feedback = fixed?.message ? `Your previous attempt ended with ${status || 'no status'}: ${fixed.message}` : `Your previous attempt ended with ${status || 'no status'}. Try again.`;
+      rec.feedback = feedback;
       fail(rec, status.toLowerCase() || 'fixer_failed', fixed?.message ?? `Fixer ended with ${status || 'no status'}.`);
+      await save();
       continue;
     }
 
@@ -112,7 +147,9 @@ export async function processIssue({ issue, config, deps, state }) {
     }
     if (verification.status !== 'passed') {
       feedback = verification.feedback ?? verification.summary;
+      rec.feedback = feedback;
       fail(rec, 'verification_failed', verification.summary);
+      await save();
       continue;
     }
 
@@ -122,50 +159,95 @@ export async function processIssue({ issue, config, deps, state }) {
     await note('sonar', `attempt ${attemptNo}: ${sonar.detail ?? sonar.status}`, sonar.status);
     if (sonar.status === 'failed') {
       feedback = sonar.feedback ?? sonar.detail;
+      rec.feedback = feedback;
       fail(rec, 'quality_gate_failed', sonar.detail);
+      await save();
       continue;
     }
 
-    // Both gates are acceptable. Publish.
     delete rec.error;
-    if (!config.pr?.enabled) return finish('completed', 'pipeline', 'patch verified (publishing disabled)');
-
-    try {
-      const branch = branchFor(config, issue.number);
-      const pushed = await commitAndPush({ run, config, worktreePath: fixed.worktreePath, issue, changedFiles: rec.changedFiles });
-      rec.branch = pushed.branch;
-      rec.commit = pushed.commit;
-      const pr = await draftPullRequest({
-        github, config, issue, decision: rec.decision, changedFiles: rec.changedFiles,
-        branch, verification, sonar, attemptNo,
-        note: sonar.status === 'passed' ? undefined : '**SonarQube evidence is missing for this patch. A human should check quality before merging.**'
-      });
-      rec.pr = { number: pr.number, url: pr.url, draft: pr.draft };
-      await note('publisher', `draft PR #${pr.number} opened`, 'completed');
-
-      if (config.pr.markReady && sonar.status === 'passed' && verification.status === 'passed') {
-        const ready = await github.markReady(pr.nodeId);
-        rec.pr.draft = ready?.isDraft ?? false;
-        await note('publisher', `PR #${pr.number} marked ready`, 'completed');
-      }
-    } catch (err) {
-      fail(rec, 'publish_failed', err.message);
-      return finish('failed', 'publisher', 'publishing failed');
-    }
-    // Take the issue out of the queue so a later run does not redo it.
-    try {
-      await github.addLabels?.(issue.number, [config.doneLabel ?? 'agent-done']);
-      await github.removeLabel?.(issue.number, config.label);
-    } catch (err) {
-      await note('publisher', `labels not updated: ${String(err.message).slice(0, 200)}`, 'failed');
-    }
-    return finish('completed', 'pipeline', 'patch verified and published');
+    delete rec.feedback;
+    rec.stage = 'fixed_and_verified';
+    await save();
+    return rec;
   }
 
-  // Out of attempts.
   const last = rec.error?.message ?? 'The checks did not pass.';
   fail(rec, 'max_attempts', `Gave up after ${config.maxAttempts} attempts. Last problem: ${last}`);
   return finish('needs_human', 'pipeline', `gave up after ${config.maxAttempts} attempts`);
+}
+
+export async function publishIssue({ issue, config, deps, state }) {
+  const {
+    github, save = async () => {}, now = () => new Date()
+  } = deps;
+
+  const rec = state.issues[issue.number];
+  if (!rec || rec.status !== 'in_progress' || rec.stage !== 'fixed_and_verified') return rec;
+
+  const note = async (agent, event, status) => {
+    addEvent(state, { agent, event: `${event} (issue #${issue.number})`, status, now: now() });
+    await save();
+  };
+  const finish = async (status, agent, event) => {
+    rec.status = status;
+    await note(agent, event, status);
+    return rec;
+  };
+
+  if (!config.pr?.enabled) {
+    rec.stage = 'published';
+    return finish('completed', 'pipeline', 'patch verified (publishing disabled)');
+  }
+
+  const { changedFiles, worktreePath, decision, attempts: attemptNo } = rec;
+  const verification = { ...rec.verification, ...(rec.tests ? { tests: rec.tests } : {}) };
+  const sonar = { status: rec.sonar?.qualityGate, dashboardUrl: rec.sonar?.dashboardUrl, detail: rec.sonar?.detail };
+  try {
+    const branch = branchFor(config, issue.number);
+    const pushed = await commitAndPush({ run: deps.run ?? defaultRun, config, worktreePath, issue, changedFiles });
+    rec.branch = pushed.branch;
+    rec.commit = pushed.commit;
+    const pr = await draftPullRequest({
+      github, config, issue, decision, changedFiles,
+      branch, verification, sonar, attemptNo,
+      note: sonar?.status === 'passed' ? undefined : '**SonarQube evidence is missing for this patch. A human should check quality before merging.**'
+    });
+    rec.pr = { number: pr.number, url: pr.url, draft: pr.draft };
+    await note('publisher', `draft PR #${pr.number} opened`, 'completed');
+
+    if (config.pr.markReady && sonar?.status === 'passed' && verification?.status === 'passed') {
+      const ready = await github.markReady(pr.nodeId);
+      rec.pr.draft = ready?.isDraft ?? false;
+      await note('publisher', `PR #${pr.number} marked ready`, 'completed');
+    }
+  } catch (err) {
+    fail(rec, 'publish_failed', err.message);
+    return finish('failed', 'publisher', 'publishing failed');
+  }
+
+  try {
+    await github.addLabels?.(issue.number, [config.doneLabel ?? 'agent-done']);
+    await github.removeLabel?.(issue.number, config.label);
+  } catch (err) {
+    await note('publisher', `labels not updated: ${String(err.message).slice(0, 200)}`, 'failed');
+  }
+
+  rec.stage = 'published';
+  return finish('completed', 'pipeline', 'patch verified and published');
+}
+
+/**
+ * Runs one issue through: analyze -> fix -> verify -> SonarQube -> publish.
+ * A failed check sends its feedback back to the Fixer, up to config.maxAttempts times.
+ * The record in state.issues[n] is updated in place and saved after every step.
+ */
+export async function processIssue({ issue, config, deps, state }) {
+  const analyzed = await analyzeIssue({ issue, config, deps, state });
+  if (analyzed.status !== 'in_progress' || !analyzed.stage) return analyzed;
+  const fixed = await fixAndVerifyIssue({ issue, config, deps, state });
+  if (fixed.status !== 'in_progress' || fixed.stage !== 'fixed_and_verified') return fixed;
+  return publishIssue({ issue, config, deps, state });
 }
 
 /** Convenience used by main.js and tests. Skips issues that already reached a final status. */
