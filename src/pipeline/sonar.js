@@ -20,6 +20,38 @@ function describeCondition(c) {
   return `${c.metricKey}: actual ${c.actualValue} must be ${wants} ${c.errorThreshold}`;
 }
 
+async function isDirectory(dir) {
+  try {
+    return (await fs.stat(dir)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Runs the project's node:test tests with coverage. Returns the path of the lcov report, or
+ * null when none could be made (no test folder, not a node:test project, or the run broke).
+ * A missing report never passes the gate by itself: Sonar then counts the code as uncovered.
+ */
+async function writeCoverage({ worktreePath, outDir, run, timeoutMs }) {
+  if (!(await isDirectory(path.join(worktreePath, 'test')))) return null;
+  const report = path.join(outDir, 'lcov.info');
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT; // set when Night Agents itself runs under node --test
+  delete env.SONAR_TOKEN; // the code under test has no need for it
+  await run(process.execPath, [
+    '--test',
+    '--experimental-test-coverage',
+    '--test-reporter=lcov',
+    `--test-reporter-destination=${report}`
+  ], { cwd: worktreePath, env, timeoutMs });
+  try {
+    return (await fs.stat(report)).size > 0 ? report : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Runs the SonarQube scanner on a worktree and reads the quality gate.
  *
@@ -50,11 +82,20 @@ export async function runSonarGate({
   const deadline = Date.now() + timeoutMs;
 
   const workDir = await fs.mkdtemp(path.join(os.tmpdir(), `sonar-i${issueNumber}-a${attemptNo}-`));
+  let coverageDir;
   try {
+    // Kept outside workDir, because the scanner empties its working directory when it starts.
+    coverageDir = await fs.mkdtemp(path.join(os.tmpdir(), `sonar-cov-i${issueNumber}-`));
+    const report = await writeCoverage({ worktreePath, outDir: coverageDir, run, timeoutMs });
+    const hasSrc = await isDirectory(path.join(worktreePath, 'src'));
+    const hasTests = await isDirectory(path.join(worktreePath, 'test'));
     const args = [
       `-Dsonar.projectKey=${sonar.projectKey}`,
       `-Dsonar.host.url=${host}`,
-      '-Dsonar.sources=.',
+      // Same layout as the usual CI scan: src is source code, test is test code.
+      `-Dsonar.sources=${hasSrc ? 'src' : '.'}`,
+      ...(hasSrc && hasTests ? ['-Dsonar.tests=test'] : []),
+      ...(report ? [`-Dsonar.javascript.lcov.reportPaths=${report}`] : []),
       '-Dsonar.scm.disabled=true',
       `-Dsonar.working.directory=${workDir}`
     ];
@@ -132,6 +173,8 @@ export async function runSonarGate({
   } catch (err) {
     return unavailable(err.message);
   } finally {
-    await fs.rm(workDir, { recursive: true, force: true }).catch(() => {});
+    for (const dir of [workDir, coverageDir]) {
+      if (dir) await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+    }
   }
 }
