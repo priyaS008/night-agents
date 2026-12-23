@@ -364,6 +364,35 @@ For run evidence, see [Night Shift submission evidence](#night-shift-submission-
 
 We ran a pull-the-plug test on 21 December 2026: the run was stopped while working and started again, and it continued from the saved state. In [`runs/night-2026-12-21`](runs/night-2026-12-21), a cycle starts on 2 issues at 10:07:20 UTC, the program starts again at 10:09:02, and run `run-20261221-100720-resume1` finishes with both issues completed. No video of this test is published.
 
+#### Command, output and flow
+
+Watch mode, with the settings shown in the log:
+
+```powershell
+npm run night -- --watch --interval 1 --max-hours 0.1
+```
+
+Selected lines from the log (not the whole terminal):
+
+```text
+2026-12-21T10:07:19.768Z Watch mode on: checking every 1 min, stopping after 0.1 h.
+2026-12-21T10:07:20.587Z Cycle 1: working on 2 issue(s).
+...
+2026-12-21T10:09:02.151Z Watch mode on: checking every 1 min, stopping after 0.1 h.
+2026-12-21T10:09:03.005Z Cycle 1: working on 1 issue(s).
+2026-12-21T10:09:49.320Z Omega workflow: succeeded
+2026-12-21T10:09:49.331Z Run run-20261221-100720-resume1: completed  {"completed":2}
+```
+
+```mermaid
+flowchart LR
+    A["Start: 2 issues"] --> B["Program stopped"]
+    B --> C["Start again"]
+    C --> D["Load saved state"]
+    D --> E["1 issue left to work on"]
+    E --> F["Run completed: 2 issues"]
+```
+
 ## NightWatch morning report
 
 NightWatch turns the persisted run snapshot into a readable handover. The Markdown report includes:
