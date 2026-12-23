@@ -428,7 +428,7 @@ The repository's test suite includes local/fake integrations. Passing local test
 - [Night Agents SonarQube Cloud project](https://sonarcloud.io/project/overview?id=priyaS008_night-agents)
 - [`sonar-project.properties`](sonar-project.properties)
 
-The scanner integration is configurable and disabled in the example JSON config. The live SonarQube Cloud dashboard inspected for this README showed the **main project quality gate as failed, with one failed condition**. Do not describe the project as passing the hackathon gate until the dashboard shows a pass for the current `main` analysis.
+The scanner integration is configurable and disabled in the example JSON config. On 23 December 2026, the SonarQube Cloud dashboard showed the **main quality gate as passed**, with 0 open issues and 1.9% duplication. Coverage showed no data. Check the dashboard for the current result.
 
 ## Known limitations and current evidence
 
@@ -451,7 +451,7 @@ The [WeMakeDevs Night Shift rules](https://www.wemakedevs.org/hackathons/nightsh
 | Public GitHub repository | [priyaS008/night-agents](https://github.com/priyaS008/night-agents) |
 | Omega workflow implementation | `src/omega/orchestrator.js` |
 | Tirion worker integration | `src/fixer/coding-worker.js`, `src/fixer/index.js`, `run-fixer.js` |
-| SonarQube Cloud project | [Open dashboard](https://sonarcloud.io/project/overview?id=priyaS008_night-agents) — current inspected status: failed. |
+| SonarQube Cloud project | [Open dashboard](https://sonarcloud.io/project/overview?id=priyaS008_night-agents) — status on 23 December 2026: passed. |
 | Six-hour unattended run log | Not published in the inspected repository. Add a genuine timestamped log under `runs/` after the run. |
 | Pull-the-plug recovery recording/log | Not published in the inspected repository. Capture a real interruption and resume demonstration. |
 | Morning report artifact | Report generator and delivery implementation are present; no actual run report is published in the inspected repository. |
@@ -465,7 +465,7 @@ Do not add fabricated logs, staged recovery output, or a passing quality-gate ba
 These are potential follow-ups, not claims of current functionality:
 
 - Publish sanitized, reproducible six-hour run evidence and a restart-resume demonstration.
-- Resolve the current SonarQube Cloud gate failure and keep the main-branch result visible.
+- Keep the SonarQube Cloud quality gate passing on `main`, and add coverage reporting for it.
 - Align package metadata and Node engine declaration with the Night Agents project and locked Omega runtime requirement.
 - Add a CI workflow for repeatable test and documentation checks.
 - Add a concise contribution guide and documented local setup validation.
