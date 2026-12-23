@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 const OWNED_DIRS = ['src/pipeline', 'src/reporting']; // fully ours: replaced without backup
 
 function sameFile(a, b) {
+  if (!fs.existsSync(a) || !fs.existsSync(b)) return false;
   return fs.readFileSync(a).equals(fs.readFileSync(b));
 }
 
