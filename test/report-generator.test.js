@@ -258,3 +258,31 @@ test('does not claim recovery when no recovery evidence is recorded', () => {
     /No recorded recovery event does not prove that no interruption occurred/
   );
 });
+
+test('includes recorded draft pull request links in the task board and details', () => {
+  const snapshot = validSnapshot();
+  snapshot.tasks[0].pullRequest = {
+    number: 17,
+    url: 'https://github.com/example-org/night-agents/pull/17',
+    draft: true
+  };
+
+  const report = generate(snapshot);
+
+  assert.match(report, /\[#17\]\(https:\/\/github\.com\/example-org\/night-agents\/pull\/17\)/);
+  assert.match(report, /Pull request: .*draft/);
+});
+
+test('does not render unsafe or invalid pull request URLs as links', () => {
+  const snapshot = validSnapshot();
+  snapshot.tasks[0].pullRequest = {
+    number: 17,
+    url: 'javascript:alert(1)',
+    draft: true
+  };
+
+  const report = generate(snapshot);
+
+  assert.match(report, /Link unavailable \(invalid PR metadata\)/);
+  assert.doesNotMatch(report, /\]\(javascript:/);
+});
