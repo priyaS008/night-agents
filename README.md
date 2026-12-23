@@ -68,35 +68,7 @@ The output is not an automatically merged change. It is a review handover: a dra
 
 The flow below reflects the current `src/main.js`, `src/omega/orchestrator.js`, and pipeline stage contracts. The built-in analyzer is issue-text based unless a custom analyzer is configured.
 
-```mermaid
-flowchart TD
-    A["Open GitHub issues<br/>label: agent-ready"] --> B["Omega workflow starts"]
-    B --> C["Analyzer stage<br/>built-in issue-text or configured module"]
-    C --> D{"Issue decision"}
-    D -->|"report_only"| R["Record skipped / report-only"]
-    D -->|"needs_human"| H["Record human attention"]
-    D -->|"fix"| E["Fixer adapter"]
-    E --> F["Tirion coding worker<br/>isolated Git worktree"]
-    F --> G["Inspect candidate patch<br/>approved files and changed paths"]
-    G --> V["Local verifier<br/>syntax, limits, target tests"]
-    V -->|"failed"| FB["Feedback to Fixer<br/>next bounded attempt"]
-    FB --> F
-    V -->|"unavailable"| H
-    V -->|"passed"| S{"Sonar enabled?"}
-    S -->|"yes"| Q["SonarQube scanner<br/>read quality gate"]
-    S -->|"no"| N["Record not_run"]
-    Q -->|"failed"| FB
-    Q -->|"passed"| P["Publisher"]
-    Q -->|"unavailable"| W["Draft PR with warning<br/>quality evidence missing"]
-    N --> P
-    P --> PR["Namespaced branch<br/>and draft pull request"]
-    R --> T["Persist state + build snapshot"]
-    H --> T
-    PR --> T
-    W --> T
-    T --> M["NightWatch Markdown report"]
-    M --> DLV["Optional email / voice delivery"]
-```
+![Night Agents architecture](architecture.jpg)
 
 ### Workflow decisions that matter
 
@@ -529,11 +501,3 @@ This repository includes [LICENSE](LICENSE) and is licensed under the **GNU Affe
 
 **NIGHT AGENTS**  
 *Let agents work overnight. Wake up to verified outcomes — and a report that tells you what really happened.*
-
-## Architecture
-
-![Night Agents architecture](architecture.jpg)
-
-## Architecture
-
-![Night Agents architecture](architecture.jpg)
