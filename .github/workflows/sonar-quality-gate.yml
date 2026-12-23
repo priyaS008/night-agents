@@ -1,0 +1,50 @@
+
+name: SonarQube Quality Gate
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  quality-gate:
+    name: SonarQube Quality Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.18"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: SonarQube Cloud analysis and quality gate
+        uses: SonarSource/sonarqube-scan-action@v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.organization=priyas008
+            -Dsonar.projectKey=priyaS008_night-agents
+            -Dsonar.sources=src,scripts,index.js,run-fixer.js,analyst-agent.js,analyst-omega.js,analyzing.js,analyzing-agent.js,fixer-agent.js,analyzing.manual.js,analyzing.real.manual.js
+            -Dsonar.tests=test
+            -Dsonar.test.inclusions=test/**/*.js
+            -Dsonar.exclusions=**/*.backup.js,**/*.bak,reports/**,package-lock.json
+            -Dsonar.qualitygate.wait=true
