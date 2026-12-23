@@ -529,3 +529,11 @@ This repository includes [LICENSE](LICENSE) and is licensed under the **GNU Affe
 
 **NIGHT AGENTS**  
 *Let agents work overnight. Wake up to verified outcomes — and a report that tells you what really happened.*
+
+## Architecture
+
+![Night Agents architecture](architecture.jpg)
+
+## Architecture
+
+![Night Agents architecture](architecture.jpg)
