@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { executeFixAttempt } from '../src/fixer/coding-worker.js';
+import { executeFixAttempt, buildTirionArgs, buildRepairPrompt } from '../src/fixer/coding-worker.js';
 
 const run = promisify(execFile);
 
@@ -51,4 +51,13 @@ process.stdin.on('end', () => {
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }
+});
+
+test('Tirion gets no shell tool and is told to read before patching', () => {
+  const args = buildTirionArgs({});
+  assert.equal(args[args.indexOf('--deny-tool') + 1], 'shell');
+  assert.equal(args[args.indexOf('--shell-sandbox') + 1], 'required');
+  const prompt = buildRepairPrompt({ issueNumber: 1 }, []);
+  assert.match(prompt, /Do not run shell commands or tests/);
+  assert.match(prompt, /read_slice before you patch/);
 });
