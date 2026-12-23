@@ -1,0 +1,123 @@
+2026-12-22T13:59:56.078Z Log file: C:\Users\Sumit\nightshift\night-agents-dev\runs\night-2026-12-22.log
+2026-12-22T13:59:56.081Z Watch mode on: checking every 5 min, stopping after 6.5 h.
+2026-12-22T13:59:56.948Z Cycle 1: working on 5 issue(s).
+2026-12-22T13:59:56.960Z [pipeline] run started -> in_progress
+2026-12-22T14:00:00.996Z [analyzer] problem statement written (issue #50) -> completed
+2026-12-22T14:00:14.299Z [analyzer] problem statement written (issue #49) -> completed
+2026-12-22T14:00:23.917Z [analyzer] problem statement written (issue #48) -> completed
+2026-12-22T14:00:35.638Z [analyzer] problem statement written (issue #47) -> completed
+2026-12-22T14:00:40.199Z [analyzer] problem statement written (issue #40) -> completed
+2026-12-22T14:02:04.042Z [fixer] attempt 1: FAILED (issue #50) -> failed
+2026-12-22T14:02:47.326Z [fixer] attempt 2: PATCH_READY_FOR_VERIFICATION (issue #50) -> in_progress
+2026-12-22T14:02:49.722Z [verifier] attempt 2: Syntax OK and 2 test(s) passed. (issue #50) -> passed
+2026-12-22T14:04:09.274Z [sonar] attempt 2: Quality gate passed. (issue #50) -> passed
+2026-12-22T14:04:57.438Z [fixer] attempt 1: FAILED (issue #49) -> failed
+2026-12-22T14:06:50.009Z [fixer] attempt 2: FAILED (issue #49) -> failed
+2026-12-22T14:09:23.374Z [fixer] attempt 3: FAILED (issue #49) -> failed
+2026-12-22T14:09:23.402Z [pipeline] gave up after 3 attempts (issue #49) -> needs_human
+2026-12-22T14:10:58.823Z [fixer] attempt 1: FAILED (issue #48) -> failed
+2026-12-22T14:13:45.420Z [fixer] attempt 2: FAILED (issue #48) -> failed
+2026-12-22T14:14:58.853Z [fixer] attempt 3: PATCH_READY_FOR_VERIFICATION (issue #48) -> in_progress
+2026-12-22T14:15:03.724Z [verifier] attempt 3: Syntax OK and 5 test(s) passed. (issue #48) -> passed
+2026-12-22T14:16:22.545Z [sonar] attempt 3: Quality gate passed. (issue #48) -> passed
+2026-12-22T14:16:38.129Z [fixer] attempt 1: FAILED (issue #47) -> failed
+2026-12-22T14:17:05.914Z [fixer] attempt 2: FAILED (issue #47) -> failed
+2026-12-22T14:17:38.902Z [fixer] attempt 3: FAILED (issue #47) -> failed
+2026-12-22T14:17:38.909Z [pipeline] gave up after 3 attempts (issue #47) -> needs_human
+2026-12-22T14:18:11.049Z [fixer] attempt 1: FAILED (issue #40) -> failed
+2026-12-22T14:18:41.598Z [fixer] attempt 2: PATCH_READY_FOR_VERIFICATION (issue #40) -> in_progress
+2026-12-22T14:18:42.775Z [verifier] attempt 2: Syntax OK and 2 test(s) passed. (issue #40) -> passed
+2026-12-22T14:19:27.917Z [sonar] attempt 2: Quality gate passed. (issue #40) -> passed
+2026-12-22T14:19:32.847Z [publisher] draft PR #51 opened (issue #50) -> completed
+2026-12-22T14:19:34.599Z [pipeline] patch verified and published (issue #50) -> completed
+2026-12-22T14:19:38.971Z [publisher] draft PR #52 opened (issue #48) -> completed
+2026-12-22T14:19:40.779Z [pipeline] patch verified and published (issue #48) -> completed
+2026-12-22T14:19:45.085Z [publisher] draft PR #53 opened (issue #40) -> completed
+2026-12-22T14:19:46.751Z [pipeline] patch verified and published (issue #40) -> completed
+2026-12-22T14:19:46.772Z [pipeline] run finished -> completed
+2026-12-22T14:19:46.816Z Omega workflow: succeeded
+2026-12-22T14:19:46.816Z Omega execution report: C:\Users\Sumit\nightshift\night-agents-dev\reports\omega-workflow_run_7faa9904-9358-48f9-a7cd-2de22fcbed66.json
+2026-12-22T14:19:46.817Z Run run-20261222-135956: partial  {"completed":3,"needs_human":2}
+2026-12-22T14:19:46.819Z Report: C:\Users\Sumit\nightshift\night-agents-dev\reports\run-run-20261222-135956-f722ac568705.md
+2026-12-22T14:24:47.785Z Cycle 2: working on 2 issue(s).
+2026-12-22T14:24:47.794Z [pipeline] run started -> in_progress
+2026-12-22T14:25:19.137Z [analyzer] problem statement written (issue #37) -> completed
+2026-12-22T14:25:23.294Z [analyzer] problem statement written (issue #35) -> completed
+2026-12-22T14:26:35.145Z [fixer] attempt 1: PATCH_READY_FOR_VERIFICATION (issue #37) -> in_progress
+2026-12-22T14:26:36.492Z [verifier] attempt 1: Syntax OK and 2 test(s) passed. (issue #37) -> passed
+2026-12-22T14:27:54.526Z [sonar] attempt 1: Quality gate passed. (issue #37) -> passed
+2026-12-22T14:29:11.919Z [fixer] attempt 1: PATCH_READY_FOR_VERIFICATION (issue #35) -> in_progress
+2026-12-22T14:29:14.886Z [verifier] attempt 1: Syntax OK and 2 test(s) passed. (issue #35) -> passed
+2026-12-22T14:30:32.452Z [sonar] attempt 1: Quality gate passed. (issue #35) -> passed
+2026-12-22T14:30:37.221Z [publisher] draft PR #38 opened (issue #37) -> completed
+2026-12-22T14:30:38.955Z [pipeline] patch verified and published (issue #37) -> completed
+2026-12-22T14:30:43.994Z [publisher] draft PR #36 opened (issue #35) -> completed
+2026-12-22T14:30:45.811Z [pipeline] patch verified and published (issue #35) -> completed
+2026-12-22T14:30:45.838Z [pipeline] run finished -> completed
+2026-12-22T14:30:45.863Z Omega workflow: succeeded
+2026-12-22T14:30:45.865Z Omega execution report: C:\Users\Sumit\nightshift\night-agents-dev\reports\omega-workflow_run_c8b9a70d-5339-4f2e-af3d-bea3d0ef30f6.json
+2026-12-22T14:30:45.869Z Run run-20261222-142447: completed  {"completed":2}
+2026-12-22T14:30:45.871Z Report: C:\Users\Sumit\nightshift\night-agents-dev\reports\run-run-20261222-142447-eda765aa3dd9.md
+2026-12-22T14:35:46.711Z Cycle 3: no new "agent-ready" issues.
+2026-12-22T14:40:47.681Z Cycle 4: no new "agent-ready" issues.
+2026-12-22T14:45:48.463Z Cycle 5: no new "agent-ready" issues.
+2026-12-22T14:50:49.324Z Cycle 6: no new "agent-ready" issues.
+2026-12-22T14:55:50.240Z Cycle 7: no new "agent-ready" issues.
+2026-12-22T15:00:51.123Z Cycle 8: no new "agent-ready" issues.
+2026-12-22T15:05:53.924Z Cycle 9: no new "agent-ready" issues.
+2026-12-22T15:10:55.007Z Cycle 10: no new "agent-ready" issues.
+2026-12-22T15:15:56.229Z Cycle 11: no new "agent-ready" issues.
+2026-12-22T15:20:57.446Z Cycle 12: no new "agent-ready" issues.
+2026-12-22T15:25:58.359Z Cycle 13: no new "agent-ready" issues.
+2026-12-22T15:30:59.285Z Cycle 14: no new "agent-ready" issues.
+2026-12-22T15:36:00.132Z Cycle 15: no new "agent-ready" issues.
+2026-12-22T15:41:01.340Z Cycle 16: no new "agent-ready" issues.
+2026-12-22T15:46:02.720Z Cycle 17: no new "agent-ready" issues.
+2026-12-22T15:51:04.043Z Cycle 18: no new "agent-ready" issues.
+2026-12-22T15:56:04.894Z Cycle 19: no new "agent-ready" issues.
+2026-12-22T16:01:05.719Z Cycle 20: no new "agent-ready" issues.
+2026-12-22T16:06:06.501Z Cycle 21: no new "agent-ready" issues.
+2026-12-22T16:11:07.365Z Cycle 22: no new "agent-ready" issues.
+2026-12-22T17:05:21.299Z Cycle 23 failed: GitHub request failed: fetch failed. Will try again.
+2026-12-22T17:10:22.123Z Cycle 24: no new "agent-ready" issues.
+2026-12-22T17:15:22.943Z Cycle 25: no new "agent-ready" issues.
+2026-12-22T17:20:23.775Z Cycle 26: no new "agent-ready" issues.
+2026-12-22T17:25:24.695Z Cycle 27: no new "agent-ready" issues.
+2026-12-22T17:30:25.606Z Cycle 28: no new "agent-ready" issues.
+2026-12-22T17:35:26.457Z Cycle 29: no new "agent-ready" issues.
+2026-12-22T17:40:27.681Z Cycle 30: no new "agent-ready" issues.
+2026-12-22T17:45:29.268Z Cycle 31: no new "agent-ready" issues.
+2026-12-22T17:50:30.124Z Cycle 32: no new "agent-ready" issues.
+2026-12-22T17:55:31.727Z Cycle 33: no new "agent-ready" issues.
+2026-12-22T18:00:32.857Z Cycle 34: no new "agent-ready" issues.
+2026-12-22T18:05:33.819Z Cycle 35: no new "agent-ready" issues.
+2026-12-22T18:10:34.964Z Cycle 36: no new "agent-ready" issues.
+2026-12-22T18:15:35.912Z Cycle 37: no new "agent-ready" issues.
+2026-12-22T18:20:36.868Z Cycle 38: no new "agent-ready" issues.
+2026-12-22T18:25:38.024Z Cycle 39: no new "agent-ready" issues.
+2026-12-22T18:30:39.141Z Cycle 40: no new "agent-ready" issues.
+2026-12-22T18:35:40.247Z Cycle 41: no new "agent-ready" issues.
+2026-12-22T18:40:41.436Z Cycle 42: no new "agent-ready" issues.
+2026-12-22T18:45:42.497Z Cycle 43: no new "agent-ready" issues.
+2026-12-22T18:50:43.455Z Cycle 44: no new "agent-ready" issues.
+2026-12-22T18:55:45.043Z Cycle 45: no new "agent-ready" issues.
+2026-12-22T19:00:46.062Z Cycle 46: no new "agent-ready" issues.
+2026-12-22T19:05:47.111Z Cycle 47: no new "agent-ready" issues.
+2026-12-22T19:10:47.971Z Cycle 48: no new "agent-ready" issues.
+2026-12-22T19:15:48.879Z Cycle 49: no new "agent-ready" issues.
+2026-12-22T19:20:49.898Z Cycle 50: no new "agent-ready" issues.
+2026-12-22T19:25:50.783Z Cycle 51: no new "agent-ready" issues.
+2026-12-22T19:30:51.628Z Cycle 52: no new "agent-ready" issues.
+2026-12-22T19:35:52.826Z Cycle 53: no new "agent-ready" issues.
+2026-12-22T19:40:53.885Z Cycle 54: no new "agent-ready" issues.
+2026-12-22T19:45:54.807Z Cycle 55: no new "agent-ready" issues.
+2026-12-22T19:50:55.931Z Cycle 56: no new "agent-ready" issues.
+2026-12-22T19:55:56.892Z Cycle 57: no new "agent-ready" issues.
+2026-12-22T20:00:58.018Z Cycle 58: no new "agent-ready" issues.
+2026-12-22T20:05:59.048Z Cycle 59: no new "agent-ready" issues.
+2026-12-22T20:11:00.098Z Cycle 60: no new "agent-ready" issues.
+2026-12-22T20:16:01.150Z Cycle 61: no new "agent-ready" issues.
+2026-12-22T20:21:02.082Z Cycle 62: no new "agent-ready" issues.
+2026-12-22T20:26:02.984Z Cycle 63: no new "agent-ready" issues.
+2026-12-22T20:29:56.620Z Watch mode finished after 63 cycle(s), 6.50 h.
+2026-12-22T20:30:01.743Z Morning email: sent
