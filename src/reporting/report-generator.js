@@ -129,6 +129,27 @@ function formatTestResults(tests) {
  * @param {number} index
  * @returns {string[]}
  */
+/**
+ * Formats a recorded GitHub pull request link without trusting arbitrary URLs.
+ * @param {object|undefined} pullRequest
+ * @returns {string}
+ */
+function formatPullRequest(pullRequest) {
+  if (!pullRequest || typeof pullRequest !== 'object') return 'Not recorded';
+
+  const number = pullRequest.number;
+  const url = pullRequest.url;
+  const validUrl = typeof url === 'string' &&
+    /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/pull\/\d+\/?$/i.test(url);
+
+  if (!Number.isInteger(number) || number <= 0 || !validUrl) {
+    return 'Link unavailable (invalid PR metadata)';
+  }
+
+  const state = pullRequest.draft === true ? ' — draft' : '';
+  return `[#${number}](${url})${state}`;
+}
+
 function renderTask(task, index) {
   const verdict = taskVerdict(task);
   const lines = [
@@ -136,6 +157,7 @@ function renderTask(task, index) {
     `- ${verdict.icon} Verdict: **${verdict.label}**`,
     `- ${statusIcon(task.status)} Status: **${escapeText(task.status)}**`,
     `- Issue number: ${task.issueNumber ?? 'Not recorded'}`,
+    `- Pull request: ${formatPullRequest(task.pullRequest)}`,
     `- Title: ${task.title === undefined ? 'Not recorded' : escapeText(task.title)}`,
     `- ${statusIcon(task.verification?.status)} Verification: ${task.verification?.status ?? 'Not recorded'}`,
     `- ${task.tests === undefined ? '❔' : (task.tests.failed ?? 0) > 0 ? '❌' : (task.tests.passed ?? 0) > 0 ? '✅' : '❔'} Tests: ${formatTestResults(task.tests)}`,
@@ -267,8 +289,8 @@ function renderMorningBrief(snapshot, generatedAt) {
     lines.push('No task records were provided.');
   } else {
     lines.push(
-      '| | Task | Verdict | Tests | Verify | Sonar | Files |',
-      '|---|---|---|---|---|---|---|'
+      '| | Task | Verdict | Tests | Verify | Sonar | Files | Pull request |',
+      '|---|---|---|---|---|---|---|---|'
     );
 
     tasks.forEach((task, index) => {
@@ -283,7 +305,7 @@ function renderMorningBrief(snapshot, generatedAt) {
       lines.push(
         `| ${verdict.icon} | ${name} | ${verdict.label} | ${testCell(task.tests)} | ` +
         `${statusIcon(task.verification?.status)} ${escapeText(task.verification?.status ?? 'Not recorded')} | ` +
-        `${statusIcon(task.sonar?.qualityGate)} ${escapeText(task.sonar?.qualityGate ?? 'Not recorded')} | ${files} |`
+        `${statusIcon(task.sonar?.qualityGate)} ${escapeText(task.sonar?.qualityGate ?? 'Not recorded')} | ${files} | ${formatPullRequest(task.pullRequest)} |`
       );
     });
   }
