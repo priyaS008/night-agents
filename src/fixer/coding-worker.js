@@ -80,7 +80,7 @@ async function readApprovedFiles(worktreePath, allowedFiles) {
   return files;
 }
 
-function buildRepairPrompt(decision, files, feedback = '') {
+export function buildRepairPrompt(decision, files, feedback = '') {
   const allowedFiles = files.map(file => file.path);
   const taskData = JSON.stringify({
     issueNumber: decision.issueNumber,
@@ -119,6 +119,8 @@ function buildRepairPrompt(decision, files, feedback = '') {
     'HOW TO WORK:',
     '- The current content of each approved file is below. Use it; do not',
     '  search the repository.',
+    '- Do not run shell commands or tests. The Verifier runs them.',
+    '- Read a file with read_slice before you patch it.',
     '- Find the root cause described in the problem, then make the smallest',
     '  edit that fixes it. Prefer editing the exact lines over rewriting a file.',
     '- Keep the existing code style, indentation and line endings.',
@@ -143,6 +145,29 @@ function buildRepairPrompt(decision, files, feedback = '') {
     'Implement the suggested fix only within the approved files.',
     'Finish with a concise summary of changes and any blockers.'
   ].join('\n');
+}
+
+export function buildTirionArgs({
+  worktreePath, providerProfile, providerModel,
+  maxOutputTokens, maxModelRequests, innerTimeoutSeconds
+}) {
+  return [
+    '--cd', worktreePath,
+    '--build-provider-profile', providerProfile,
+    '--build-base-model', providerModel,
+    '--mode', 'build',
+    '--prompt', '-',
+    '--format', 'text',
+    '--access', 'workspace',
+    '--shell-sandbox', 'required',
+    '--prompt-permission-mode', 'fail-on-ask',
+    '--max-output-tokens', String(maxOutputTokens),
+    '--max-model-requests', String(maxModelRequests),
+    '--no-subagents',
+    // The Verifier runs tests; the Fixer only reads and edits.
+    '--deny-tool', 'shell',
+    '--timeout', String(innerTimeoutSeconds)
+  ];
 }
 
 export async function executeFixAttempt({
@@ -261,21 +286,10 @@ export async function executeFixAttempt({
       Math.floor(timeoutMs / 1000) - 5
     );
 
-    const args = [
-      '--cd', worktreePath,
-      '--build-provider-profile', providerProfile,
-      '--build-base-model', providerModel,
-      '--mode', 'build',
-      '--prompt', '-',
-      '--format', 'text',
-      '--access', 'workspace',
-      '--shell-sandbox', 'required',
-      '--prompt-permission-mode', 'fail-on-ask',
-      '--max-output-tokens', String(maxOutputTokens),
-      '--max-model-requests', String(maxModelRequests),
-      '--no-subagents',
-      '--timeout', String(innerTimeoutSeconds)
-    ];
+    const args = buildTirionArgs({
+      worktreePath, providerProfile, providerModel,
+      maxOutputTokens, maxModelRequests, innerTimeoutSeconds
+    });
 
     // Direct executable invocation: no shell interpolation.
     const pending = execFileAsync(tirionCommand, args, {
