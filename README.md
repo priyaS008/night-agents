@@ -60,7 +60,7 @@ The output is not an automatically merged change. It is a review handover: a dra
 | Patch controls | Approved-file validation, worktree checks, changed-file inspection, and protected-path checks. | A patch still needs the downstream verifier and human review. |
 | Local verification | Checks changed JavaScript/JSON syntax, enforces changed-file and blocked-path limits, and runs the target repository's test command when detected/configured. | If there is no test command, the report explicitly records that tests were not run. |
 | SonarQube gate | Can run the scanner, wait for server processing, and read the quality-gate result. Failed findings are fed back to the Fixer. | Disabled by default in the example config. An unavailable scan is not a pass. |
-| Persistent execution | Saves state after pipeline events using an atomic temporary-file-and-rename write; unfinished runs resume by default. | Recovery behaviour is implemented and tested in the repository, but the public repository does not contain proof of the hackathon pull-the-plug demonstration. |
+| Persistent execution | Saves state after pipeline events using an atomic temporary-file-and-rename write; unfinished runs resume by default. | Recovery behaviour is implemented and tested in the repository, and a restart is recorded in `runs/` (see [Pull-the-plug test](#pull-the-plug-test)). |
 | Run logging | Timestamped event lines are appended to a daily file under `runs/`; configured secrets are redacted. | Logs are runtime artifacts and are not currently published as submission evidence in the repository. |
 | Morning reporting | Generates a validated Markdown execution report and can send an email; optional voice note uses local `espeak-ng`. | Email and voice delivery require separate configuration. Voice notes are off by default. |
 
@@ -105,6 +105,12 @@ flowchart TD
 - If verification cannot run, the task is routed to human attention.
 - If SonarQube is disabled, its status is `not_run`. If the scanner or server is unavailable, that status is not converted into a pass; publishing can still create a draft PR with a warning.
 - A PR is opened as a draft. It is marked ready only when `pr.markReady` is enabled and both verification and SonarQube are recorded as passed.
+
+### The fix loop: Omega, Tirion and SonarQube
+
+Omega runs the workflow. Code changes for an issue are made by Tirion. If the local checks or the SonarQube quality gate fail, the feedback goes back to Tirion for another attempt. This repeats until the checks pass, up to `maxAttempts` (default 3). After that the issue is marked `needs_human`.
+
+This SonarQube loop applies when `sonar.enabled` is true. If SonarQube is unavailable, it is not counted as a pass, and a draft PR can be opened with a warning.
 
 ## Agent and module responsibilities
 
@@ -352,7 +358,11 @@ The state store writes JSON to `.night-agents/state.json` by default. Each save 
 
 The daily log is written under `runs/night-YYYY-MM-DD.log`. It is timestamped and appends on restart. The logger redacts configured secret values and token-like strings before writing.
 
-These are implementation mechanisms, not a claim that the event's six-hour unattended run or live pull-the-plug acceptance test has been completed. See [Night Shift submission evidence](#night-shift-submission-evidence).
+For run evidence, see [Night Shift submission evidence](#night-shift-submission-evidence).
+
+### Pull-the-plug test
+
+We ran a pull-the-plug test on 21 December 2026: the run was stopped while working and started again, and it continued from the saved state. In [`runs/night-2026-12-21`](runs/night-2026-12-21), a cycle starts on 2 issues at 10:07:20 UTC, the program starts again at 10:09:02, and run `run-20261221-100720-resume1` finishes with both issues completed. No video of this test is published.
 
 ## NightWatch morning report
 
@@ -440,7 +450,7 @@ The scanner integration is configurable and disabled in the example JSON config.
 - The public repository has no committed `runs/` execution log or `reports/` output directory at the inspected revision.
 - The repository does not include a `.github/workflows/` directory at the inspected revision.
 - The repository's public tree contains `LICENSE` (AGPL-3.0), but no separate contribution guide was found.
-- A six-hour unattended run and a recorded pull-the-plug demonstration have not been verified from committed evidence.
+- A six-hour unattended run has not been verified from committed evidence. The pull-the-plug test has a log but no video.
 
 ## Night Shift submission evidence
 
@@ -453,7 +463,7 @@ The [WeMakeDevs Night Shift rules](https://www.wemakedevs.org/hackathons/nightsh
 | Tirion worker integration | `src/fixer/coding-worker.js`, `src/fixer/index.js`, `run-fixer.js` |
 | SonarQube Cloud project | [Open dashboard](https://sonarcloud.io/project/overview?id=priyaS008_night-agents) — status on 23 December 2026: passed. |
 | Six-hour unattended run log | Not published in the inspected repository. Add a genuine timestamped log under `runs/` after the run. |
-| Pull-the-plug recovery recording/log | Not published in the inspected repository. Capture a real interruption and resume demonstration. |
+| Pull-the-plug recovery recording/log | Log: [`runs/night-2026-12-21`](runs/night-2026-12-21) (see [Pull-the-plug test](#pull-the-plug-test)). No video published. |
 | Morning report artifact | Report generator and delivery implementation are present; no actual run report is published in the inspected repository. |
 | Demo video (≤ 3 minutes) | No verified public video link found. |
 | Night Shift feedback form | Must be completed as part of the official submission; no public completion link found. |
@@ -464,7 +474,7 @@ Do not add fabricated logs, staged recovery output, or a passing quality-gate ba
 
 These are potential follow-ups, not claims of current functionality:
 
-- Publish sanitized, reproducible six-hour run evidence and a restart-resume demonstration.
+- Publish sanitized, reproducible six-hour run evidence and a video of the restart-resume test.
 - Keep the SonarQube Cloud quality gate passing on `main`, and add coverage reporting for it.
 - Align package metadata and Node engine declaration with the Night Agents project and locked Omega runtime requirement.
 - Add a CI workflow for repeatable test and documentation checks.
